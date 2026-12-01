@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mp3dl"
+version = "1.0.0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["PySide6", "yt-dlp[default]", "ytmusicapi", "mutagen", "requests", "Pillow"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-qt"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: needs internet"]
