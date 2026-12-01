@@ -6,7 +6,6 @@ import getpass
 import logging
 import os
 import sys
-import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -19,7 +18,7 @@ from .settings import History, Settings, app_dir
 from .ui import theme
 from .ui.icon import app_icon, save_ico
 from .ui.main_window import MainWindow
-from .updater import maybe_update
+from .updater import start_update
 
 SERVER_NAME = f"MP3Downloader-{getpass.getuser()}"
 
@@ -63,6 +62,7 @@ def main() -> int:
     app.styleHints().colorSchemeChanged.connect(lambda _: theme.apply(app))
 
     settings = Settings.load()
+    start_update(settings)
     manager = DownloadManager(settings, History())
     watcher = ClipboardWatcher(app.clipboard())
     window = MainWindow(manager, watcher)
@@ -78,7 +78,6 @@ def main() -> int:
         window.show_window()
 
     server.newConnection.connect(on_second_start)
-    threading.Thread(target=maybe_update, args=(settings,), daemon=True).start()
 
     if "--minimized" not in sys.argv:
         window.show_window()

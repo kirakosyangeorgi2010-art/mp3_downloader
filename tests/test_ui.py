@@ -65,3 +65,36 @@ def test_error_survives_the_next_successful_link(window):
     window._resolved("https://b", "x", 1)
     assert "Видео недоступно" in window.message.text()
     assert not window.message.isHidden()
+
+
+def test_copying_a_failed_link_again_retries_it(window, qtbot, monkeypatch):
+    working = manager_module.fetch_link
+
+    def offline(link):
+        raise ConnectionError("connection refused")
+
+    monkeypatch.setattr(manager_module, "fetch_link", offline)
+    window.clipboard.copy(URL)
+    qtbot.waitUntil(lambda: "интернет" in window.message.text())
+    monkeypatch.setattr(manager_module, "fetch_link", working)
+    window.clipboard.copy(URL)
+    qtbot.waitUntil(lambda: window.list.count() == 1)
+
+
+def test_new_downloads_are_scrolled_into_view(window, qtbot):
+    window.show()
+    for number in range(20):
+        window.input.setText(f"https://youtu.be/{number:011d}")
+        window.submit_input()
+        qtbot.waitUntil(lambda: window.list.count() == number + 1)
+    qtbot.wait(100)
+    last = window.list.item(window.list.count() - 1)
+    assert window.list.viewport().rect().intersects(window.list.visualItemRect(last))
+
+
+def test_row_height_leaves_room_for_the_progress_bar(window, qtbot):
+    window.input.setText(URL)
+    window.submit_input()
+    qtbot.waitUntil(lambda: window.list.count() == 1)
+    row = window.list.itemWidget(window.list.item(0))
+    assert row.bar.sizePolicy().retainSizeWhenHidden()

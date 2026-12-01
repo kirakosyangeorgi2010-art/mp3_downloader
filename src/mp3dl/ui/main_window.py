@@ -33,6 +33,7 @@ class MainWindow(QMainWindow):
         self._pending: set[str] = set()
         self._auto: set[str] = set()
         self._told_about_tray = False
+        self._scroll_to_next = False
         self.setWindowTitle(TITLE)
         self.setWindowIcon(app_icon())
         self.resize(720, 560)
@@ -226,6 +227,9 @@ class MainWindow(QMainWindow):
         self.list.setItemWidget(item, row)
         self._rows[job.id] = (item, row)
         self.stack.setCurrentWidget(self.list)
+        if self._scroll_to_next:
+            self._scroll_to_next = False
+            self.list.scrollToItem(item, QListWidget.ScrollHint.PositionAtTop)
         self._update_footer()
 
     def _update_row(self, job: Job):
@@ -259,18 +263,17 @@ class MainWindow(QMainWindow):
     def _resolved(self, url: str, name: str, count: int):
         self._pending.discard(url)
         self._status_line()
-        first_new = self.list.count()  # rows are added right after this signal
+        self._scroll_to_next = True  # rows are added right after this signal
         if url in self._auto:
             self._auto.discard(url)
             if not self.isActiveWindow():
                 detail = f"{name}\nТреков: {count}" if count > 1 else name
                 self.tray.showMessage("Ссылка поймана, скачиваю", detail, app_icon(), 3000)
-        if first_new:
-            self.list.scrollToBottom()
 
     def _failed(self, url: str, text: str):
         self._pending.discard(url)
         self._auto.discard(url)
+        self.watcher.forget(url)
         self.say(f"Не удалось открыть ссылку: {text}", "error")
         if not self.isVisible():
             self.tray.showMessage("Не удалось открыть ссылку", text, QSystemTrayIcon.MessageIcon.Warning, 5000)

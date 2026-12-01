@@ -107,6 +107,9 @@ class JobRow(QWidget):
         self.bar.setRange(0, 1000)
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(4)
+        keep = self.bar.sizePolicy()
+        keep.setRetainSizeWhenHidden(True)  # rows are sized once, with the bar's space
+        self.bar.setSizePolicy(keep)
 
         self.action = QPushButton()
         self.action.setObjectName("small")

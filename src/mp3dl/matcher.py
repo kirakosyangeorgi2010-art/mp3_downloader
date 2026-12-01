@@ -7,11 +7,9 @@ import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
-import yt_dlp
-from ytmusicapi import YTMusic
-
 from .models import TrackMeta
 from .tools import ytdlp_options
+from .updater import wait_ready
 
 log = logging.getLogger(__name__)
 MAX_DURATION_DIFF = 7
@@ -109,10 +107,16 @@ def _to_candidates(results: list[dict], is_song: bool) -> list[Candidate]:
 
 
 def _search_music(query: str, kind: str) -> list[dict]:
+    wait_ready()
+    from ytmusicapi import YTMusic
+
     return YTMusic().search(query, filter=kind, limit=10)
 
 
 def _search_youtube(query: str) -> list[dict]:
+    wait_ready()
+    import yt_dlp
+
     with yt_dlp.YoutubeDL(ytdlp_options(extract_flat=True)) as ydl:
         return ydl.extract_info(f"ytsearch10:{query}", download=False).get("entries") or []
 

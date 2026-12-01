@@ -10,13 +10,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 import requests
-import yt_dlp
 
 from . import matcher, spotify, youtube
 from .models import TrackMeta
 from .naming import safe_filename
 from .tagger import prepare_cover, write_tags
 from .tools import find_tool, ytdlp_options
+from .updater import wait_ready
 
 log = logging.getLogger(__name__)
 Progress = Callable[[float, str], None]  # (0..1, "searching" | "downloading" | "converting")
@@ -51,7 +51,7 @@ def friendly_error(message: str) -> str:
         if needle in low:
             return text
     # drop the "ERROR: [youtube] <id>:" prefix of yt-dlp
-    return re.sub(r"^(ERROR: )?([[][^]]*[]] [^ :]+: )?", "", message)[:200]
+    return re.sub(r"^(ERROR: )?(\[[^\]]*\] [^ :]+: )?", "", message)[:200]
 
 
 def _check(cancel: threading.Event) -> None:
@@ -121,6 +121,9 @@ def _process(meta: TrackMeta, out_dir: Path, progress: Progress, cancel: threadi
             progress(0.92, "converting")
 
     progress(0.0, "downloading")
+    wait_ready()
+    import yt_dlp
+
     with tempfile.TemporaryDirectory(prefix="mp3dl-") as tmp:
         options = ytdlp_options(
             format="bestaudio/best",

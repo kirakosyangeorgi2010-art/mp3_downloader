@@ -25,6 +25,11 @@ class ClipboardWatcher(QObject):
             self._last_text = self._clipboard.text()  # what was copied earlier is not downloaded
         self._enabled = bool(value)
 
+    def forget(self, url: str) -> None:
+        """Let this link be caught again (it failed to open)."""
+        self._seen.discard(url)
+        self._last_text = ""
+
     def _on_change(self) -> None:
         if not self._enabled:
             return

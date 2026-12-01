@@ -3,11 +3,10 @@ from __future__ import annotations
 
 import re
 
-import yt_dlp
-
 from .links import Link
 from .models import Collection, TrackMeta
 from .tools import ytdlp_options
+from .updater import wait_ready
 
 _NOISE = re.compile(
     r"\s*[(\[【][^()\[\]【】]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m/v|"
@@ -58,6 +57,9 @@ def fetch(link: Link) -> Collection:
     options = ytdlp_options(noplaylist=link.kind == "yt_video")
     if link.kind == "yt_playlist":
         options["extract_flat"] = "in_playlist"
+    wait_ready()
+    import yt_dlp
+
     with yt_dlp.YoutubeDL(options) as ydl:
         info = ydl.extract_info(link.url, download=False)
     if link.kind == "yt_video":
