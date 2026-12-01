@@ -11,6 +11,7 @@ import yt_dlp
 from ytmusicapi import YTMusic
 
 from .models import TrackMeta
+from .tools import ytdlp_options
 
 log = logging.getLogger(__name__)
 MAX_DURATION_DIFF = 7
@@ -112,7 +113,7 @@ def _search_music(query: str, kind: str) -> list[dict]:
 
 
 def _search_youtube(query: str) -> list[dict]:
-    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": True}) as ydl:
+    with yt_dlp.YoutubeDL(ytdlp_options(extract_flat=True)) as ydl:
         return ydl.extract_info(f"ytsearch10:{query}", download=False).get("entries") or []
 
 

@@ -7,6 +7,7 @@ import yt_dlp
 
 from .links import Link
 from .models import Collection, TrackMeta
+from .tools import ytdlp_options
 
 _NOISE = re.compile(
     r"\s*[(\[【][^()\[\]【】]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|hq|4k|mv|m/v|"
@@ -54,7 +55,7 @@ def meta_from_info(info: dict) -> TrackMeta:
 
 def fetch(link: Link) -> Collection:
     """Single video: full metadata. Playlist: quick flat listing, details come at download time."""
-    options = {"quiet": True, "no_warnings": True, "noplaylist": link.kind == "yt_video"}
+    options = ytdlp_options(noplaylist=link.kind == "yt_video")
     if link.kind == "yt_playlist":
         options["extract_flat"] = "in_playlist"
     with yt_dlp.YoutubeDL(options) as ydl:
