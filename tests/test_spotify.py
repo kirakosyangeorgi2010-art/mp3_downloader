@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from mp3dl import spotify
+from mp3dl.models import TrackMeta
 from mp3dl.spotify import SpotifyError, parse_embed
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -43,3 +45,19 @@ def test_parse_embed_album():
 def test_parse_embed_garbage():
     with pytest.raises(SpotifyError):
         parse_embed("<html>nothing</html>")
+
+
+def test_parse_track_page():
+    html = (FIXTURES / "sp_track_page.html").read_text(encoding="utf-8")
+    assert spotify.parse_track_page(html) == ("Whenever You Need Somebody", 1, "1987")
+
+
+def test_parse_track_page_garbage():
+    assert spotify.parse_track_page("<html></html>") == ("", None, "")
+
+
+def test_enrich_fills_album_even_with_cover(monkeypatch):
+    monkeypatch.setattr(spotify, "_get_track_page", lambda sp_id: ("Album", 4, "2001"))
+    monkeypatch.setattr(spotify, "_get_embed", lambda *a: pytest.fail("cover already known"))
+    meta = spotify.enrich(TrackMeta("t", ["a"], cover_url="https://c", key="sp:1"))
+    assert (meta.album, meta.track_no, meta.year) == ("Album", 4, "2001")

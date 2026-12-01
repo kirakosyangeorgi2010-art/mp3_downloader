@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from html import unescape
 
 import requests
 
@@ -92,15 +93,46 @@ def fetch(link: Link) -> Collection:
     return collection
 
 
+def parse_track_page(html: str) -> tuple[str, int | None, str]:
+    """(album, track number, year) from the meta tags of a track page."""
+    def tag(name: str) -> str:
+        match = re.search(rf'<meta (?:name|property)="{name}" content="([^"]*)"', html)
+        return unescape(match.group(1)) if match else ""
+
+    # "Artist · Album · Song · Year"
+    parts = tag("og:description").split(" · ")
+    album = parts[-3] if len(parts) >= 4 else ""
+    number = tag("music:album:track")
+    return album, int(number) if number.isdigit() else None, tag("music:release_date")[:4]
+
+
+def _get_track_page(sp_id: str) -> tuple[str, int | None, str]:
+    response = requests.get(f"https://open.spotify.com/track/{sp_id}",
+                            headers={"User-Agent": USER_AGENT}, timeout=20)
+    response.raise_for_status()
+    response.encoding = "utf-8"
+    return parse_track_page(response.text)
+
+
 def enrich(meta: TrackMeta) -> TrackMeta:
-    """Fill cover and year for playlist tracks. Best effort: never raises."""
-    if meta.cover_url or not meta.key.startswith("sp:"):
+    """Fill cover, album and year missing from the listing. Best effort: never raises."""
+    if not meta.key.startswith("sp:"):
         return meta
-    try:
-        full = _get_embed("track", meta.key[3:]).tracks[0]
-    except (requests.RequestException, SpotifyError, IndexError):
-        return meta
-    meta.cover_url = full.cover_url
-    meta.year = meta.year or full.year
-    meta.artists = full.artists or meta.artists
+    sp_id = meta.key[3:]
+    if not meta.cover_url:
+        try:
+            full = _get_embed("track", sp_id).tracks[0]
+            meta.cover_url = full.cover_url
+            meta.year = meta.year or full.year
+            meta.artists = full.artists or meta.artists
+        except (requests.RequestException, SpotifyError, IndexError):
+            pass
+    if not meta.album:
+        try:
+            album, number, year = _get_track_page(sp_id)
+        except requests.RequestException:
+            return meta
+        meta.album = album
+        meta.track_no = meta.track_no or (number if album else None)
+        meta.year = meta.year or year
     return meta

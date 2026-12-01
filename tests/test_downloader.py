@@ -41,10 +41,13 @@ def test_cancel_before_start(tmp_path):
     ("ERROR: Sign in to confirm your age", "возраст"),
     ("ERROR: Private video", "Приватное"),
     ("ERROR: Video unavailable", "недоступно"),
+    ("ERROR: [youtube] aaaaaaaaaaa: This video is unavailable", "Видео недоступно"),
+    ("ERROR: [youtube] abc: Something new", "Something new"),
     ("ERROR: <urlopen error [Errno 11001] getaddrinfo failed>", "интернет"),
 ])
 def test_friendly_error(raw, part):
     assert part in downloader.friendly_error(raw)
+    assert "[youtube]" not in downloader.friendly_error(raw)
 
 
 @pytest.mark.network

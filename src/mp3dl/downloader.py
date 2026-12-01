@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import tempfile
 import threading
@@ -40,6 +41,7 @@ def friendly_error(message: str) -> str:
         ("not a bot", "YouTube просит подтвердить, что вы не бот. Попробуйте позже"),
         ("private video", "Приватное видео"),
         ("video unavailable", "Видео недоступно"),
+        ("video is unavailable", "Видео недоступно"),
         ("not available in your country", "Недоступно в вашей стране"),
         ("getaddrinfo", "Нет интернета"),
         ("timed out", "Нет интернета или сервер не отвечает"),
@@ -48,7 +50,8 @@ def friendly_error(message: str) -> str:
     ):
         if needle in low:
             return text
-    return message.removeprefix("ERROR: ")[:200]
+    # drop the "ERROR: [youtube] <id>:" prefix of yt-dlp
+    return re.sub(r"^(ERROR: )?([[][^]]*[]] [^ :]+: )?", "", message)[:200]
 
 
 def _check(cancel: threading.Event) -> None:
