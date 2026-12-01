@@ -7,8 +7,9 @@ def test_safe_filename_basic():
 
 
 def test_safe_filename_illegal_chars():
-    name = safe_filename(TrackMeta('a/b:c*?"<>|\d', ["X"]))
-    assert not set('\/:*?"<>|') & set(name)
+    illegal = chr(92) + '/:*?"<>|'
+    name = safe_filename(TrackMeta(f"a{illegal}d", ["X"]))
+    assert not set(illegal) & set(name)
 
 
 def test_safe_filename_long():
