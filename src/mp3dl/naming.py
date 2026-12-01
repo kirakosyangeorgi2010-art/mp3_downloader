@@ -3,7 +3,7 @@ import re
 from .models import TrackMeta
 
 MAX_NAME = 150
-_ILLEGAL = re.compile(r'[\/:*?"<>|\x00-\x1f]')
+_ILLEGAL = re.compile("[" + re.escape(chr(92) + '/:*?"<>|') + r"\x00-\x1f]")
 _RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 
